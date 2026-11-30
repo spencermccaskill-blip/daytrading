@@ -48,11 +48,12 @@ normal risk per trade returns. All three numbers are in Settings.
 whenever its window is open, or "Hide from the Desk" to leave it out.
 
 **Alerts.** When a trade you can take comes up (a suggested setup, on its entry bar, passing the guard,
-or a resting pullback order to place), the Mac shows a notification with a sound: side, entry, stop,
-target and size. It works while The Desk is running in Terminal, even with the page closed. Each trade
-alerts once. Turn it off or send a test in Settings. The first time, macOS may ask to allow notifications
-from "Script Editor": choose Allow. If the test shows nothing, open System Settings > Notifications >
-Script Editor and turn on Allow notifications. Prices are about 10 minutes delayed, so alerts are too.
+or a resting pullback order to place), the Mac shows a notification (it comes from "Script Editor", titled The Desk), plays a sound and opens
+an alert box with side, entry, stop, target and size. The sound and the box get through Do Not Disturb;
+the box stays up until you close it (or 10 minutes). It works while The Desk is running in Terminal, even
+with the page closed. Each trade alerts once. Turn it off, or keep only the quiet banner, in Settings,
+which also has a test button. The first time, macOS may ask to allow notifications from "Script Editor":
+choose Allow. If the Mac is muted, the sound is muted too. Prices are about 10 minutes delayed, so alerts are too.
 
 **Too-wide stops.** When a stop costs more than your risk on one micro, the trade is marked "Too wide"
 and shows what one micro would cost. You can still log it with +; it is recorded as over your risk.

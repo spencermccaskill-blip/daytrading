@@ -31,7 +31,7 @@ const num = (v) => (v === '' || v == null ? NaN : Number(v));
 /** Settings on disk merged over the defaults, so a new field never breaks an old file. */
 function mergeSettings(saved) {
   const d = defaultSettings(), s = saved || {};
-  return { account: { ...d.account, ...(s.account || {}), dll: { ...d.account.dll, ...(s.account?.dll || {}) } }, personal: { ...d.personal, ...(s.personal || {}) }, alerts: { on: s.alerts?.on !== false }, instrument: { ...d.instrument, commission: Number.isFinite(s.instrument?.commission) && s.instrument.commission >= 0 ? s.instrument.commission : d.instrument.commission }, feed: { auto: s.feed?.auto !== false },
+  return { account: { ...d.account, ...(s.account || {}), dll: { ...d.account.dll, ...(s.account?.dll || {}) } }, personal: { ...d.personal, ...(s.personal || {}) }, alerts: { on: s.alerts?.on !== false, popup: s.alerts?.popup !== false }, instrument: { ...d.instrument, commission: Number.isFinite(s.instrument?.commission) && s.instrument.commission >= 0 ? s.instrument.commission : d.instrument.commission }, feed: { auto: s.feed?.auto !== false },
     setups: { focus: Array.isArray(s.setups?.focus) ? s.setups.focus : [], off: Array.isArray(s.setups?.off) ? s.setups.off : [] } };
 }
 
@@ -136,7 +136,7 @@ export function createApp({ dataDir = path.join(root, 'data'), clock = () => Dat
     if (!settings.alerts.on) return [];
     let fired = [];
     try { settle(); fired = newAlerts(liveState(), alerted); } catch { return []; }
-    for (const x of fired) { alerted.add(x.key); notify(x.title, x.body); }
+    for (const x of fired) { alerted.add(x.key); notify(x.title, x.body, { popup: settings.alerts.popup }); }
     return fired;
   }
 
@@ -191,7 +191,8 @@ export function createApp({ dataDir = path.join(root, 'data'), clock = () => Dat
     if (a.cycleStart !== undefined) next.account.cycleStart = /^\d{4}-\d{2}-\d{2}$/.test(a.cycleStart || '') ? a.cycleStart : null;
     if (b.feed?.auto != null) next.feed.auto = !!b.feed.auto;
     if (b.alerts?.on != null) next.alerts.on = !!b.alerts.on;
-    if (b.alerts?.test) notify('Test', 'Alerts are working. A real one shows the side, entry, stop, target and size.');
+    if (b.alerts?.popup != null) next.alerts.popup = !!b.alerts.popup;
+    if (b.alerts?.test) notify('Test', 'Alerts are working. A real one shows the side, entry, stop, target and size.', { popup: next.alerts.popup });
     // Which setups to lead with (focus) and which to leave out (off).
     if (b.setups) {
       const known = new Set(verdicts.setups.filter(x => !x.carried).map(x => x.id));

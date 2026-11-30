@@ -503,7 +503,7 @@ function fillSettings({ settings: s, plans: p }) {
   f.trailing.value = a.trailing; f.dllOn.checked = !!a.dll.on; f.dllAmount.value = a.dll.amount; f.consistencyPct.value = a.consistencyPct ?? '';
   f.useScaling.checked = !!a.scaling; f.payoutRequested.checked = !!a.payoutRequested;
   for (const k of ['riskPerTrade', 'dailyStop', 'maxLossesPerDay']) f[k].value = s.personal[k];
-  f.feedAuto.checked = s.feed?.auto !== false; f.alertsOn.checked = s.alerts?.on !== false;
+  f.feedAuto.checked = s.feed?.auto !== false; f.alertsOn.checked = s.alerts?.on !== false; f.alertsPopup.checked = s.alerts?.popup !== false;
   f.thinCushion.checked = s.personal.thinCushion !== false;
   f.smallCushion.checked = s.personal.smallCushion !== false; f.smallUnder.value = s.personal.smallUnder ?? 1500; f.smallRisk.value = s.personal.smallRisk ?? 100; f.commission.value = s.instrument?.commission ?? 1.5;
   const an = a.anchor;
@@ -512,12 +512,12 @@ function fillSettings({ settings: s, plans: p }) {
 }
 $('anchorSet').addEventListener('click', async () => { const f = $('sForm').elements; try { fillSettings(await api('POST', '/api/settings', { account: { anchor: { balance: f.anchorBalance.value, floor: f.anchorFloor.value } } })); say('aMsg', 'Set.', true); refresh(); } catch (err) { say('aMsg', err.message, false); } });
 $('anchorClear').addEventListener('click', async () => { try { fillSettings(await api('POST', '/api/settings', { account: { anchor: null } })); say('aMsg', 'Cleared.', true); refresh(); } catch (err) { say('aMsg', err.message, false); } });
-$('alertTest').addEventListener('click', async () => { try { await api('POST', '/api/settings', { alerts: { test: true } }); say('alMsg', 'Sent. If nothing appeared, see the README (Alerts).', true); } catch (err) { say('alMsg', err.message, false); } });
+$('alertTest').addEventListener('click', async () => { try { await api('POST', '/api/settings', { alerts: { test: true, popup: $('sForm').elements.alertsPopup.checked } }); say('alMsg', 'Sent. If nothing appeared, see the README (Alerts).', true); } catch (err) { say('alMsg', err.message, false); } });
 async function loadSettings() { fillSettings(await api('GET', '/api/settings')); }
 $('sForm').elements.plan.addEventListener('change', async (e) => { try { fillSettings(await api('POST', '/api/settings', { account: { plan: e.target.value } })); say('sMsg', `Switched to ${plans[e.target.value].name} defaults.`, true); refresh(); } catch (err) { say('sMsg', err.message, false); } });
 $('sForm').addEventListener('submit', async (e) => {
   e.preventDefault(); const f = e.target.elements;
-  const body = { account: { startBalance: f.startBalance.value, maxLossLimit: f.maxLossLimit.value, lockBalance: f.lockBalance.value, lockTrigger: f.lockTrigger.value, maxMicros: f.maxMicros.value, trailing: f.trailing.value, dll: { on: f.dllOn.checked, amount: f.dllAmount.value }, consistencyPct: f.consistencyPct.value === '' ? null : f.consistencyPct.value, useScaling: f.useScaling.checked, payoutRequested: f.payoutRequested.checked }, personal: { riskPerTrade: f.riskPerTrade.value, dailyStop: f.dailyStop.value, maxLossesPerDay: f.maxLossesPerDay.value, thinCushion: f.thinCushion.checked, smallCushion: f.smallCushion.checked, smallUnder: f.smallUnder.value, smallRisk: f.smallRisk.value }, instrument: { commission: f.commission.value }, feed: { auto: f.feedAuto.checked }, alerts: { on: f.alertsOn.checked } };
+  const body = { account: { startBalance: f.startBalance.value, maxLossLimit: f.maxLossLimit.value, lockBalance: f.lockBalance.value, lockTrigger: f.lockTrigger.value, maxMicros: f.maxMicros.value, trailing: f.trailing.value, dll: { on: f.dllOn.checked, amount: f.dllAmount.value }, consistencyPct: f.consistencyPct.value === '' ? null : f.consistencyPct.value, useScaling: f.useScaling.checked, payoutRequested: f.payoutRequested.checked }, personal: { riskPerTrade: f.riskPerTrade.value, dailyStop: f.dailyStop.value, maxLossesPerDay: f.maxLossesPerDay.value, thinCushion: f.thinCushion.checked, smallCushion: f.smallCushion.checked, smallUnder: f.smallUnder.value, smallRisk: f.smallRisk.value }, instrument: { commission: f.commission.value }, feed: { auto: f.feedAuto.checked }, alerts: { on: f.alertsOn.checked, popup: f.alertsPopup.checked } };
   try { fillSettings(await api('POST', '/api/settings', body)); say('sMsg', 'Saved.', true); refresh(); } catch (err) { say('sMsg', err.message, false); }
 });
 

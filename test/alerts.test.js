@@ -41,7 +41,7 @@ test('the server alerts from its own loop, can be switched off, and sends a test
   const inp = demoInput('long'), dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'desk-'));
   fs.writeFileSync(path.join(dataDir, 'bars.json'), JSON.stringify(inp.store.toJSON()));
   const sent = [];
-  const { app, checkAlerts, settings } = createApp({ dataDir, clock: () => inp.now, fetchImpl: async () => { throw new Error('offline'); }, notify: (t, b) => sent.push([t, b]) });
+  const { app, checkAlerts, settings } = createApp({ dataDir, clock: () => inp.now, fetchImpl: async () => { throw new Error('offline'); }, notify: (t, b, o) => sent.push([t, b, o]) });
   // The demo bars are on a chart feed; mark it as just posted so the desk treats prices as current.
   const server = await new Promise(r => { const x = app.listen(0, () => r(x)); });
   const base = `http://localhost:${server.address().port}`;
@@ -55,5 +55,8 @@ test('the server alerts from its own loop, can be switched off, and sends a test
     assert.equal(settings.alerts.on, false);
     await post('/api/settings', { alerts: { test: true } });
     assert.equal(sent.at(-1)[0], 'Test');
+    assert.deepEqual(sent[0][2], { popup: true });                 // the alert box and sound are on by default
+    await post('/api/settings', { alerts: { popup: false, test: true } });
+    assert.deepEqual(sent.at(-1)[2], { popup: false });
   } finally { server.close(); }
 });

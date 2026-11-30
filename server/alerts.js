@@ -27,8 +27,17 @@ export function newAlerts(state, seen) {
   return out;
 }
 
-/** macOS notification with a sound. Text goes in as arguments, never into the script, so nothing in it can run. */
-export function macNotify(title, body) {
+/**
+ * macOS alert. Banners are silenced by Do Not Disturb and Focus, so by default it also plays the sound directly
+ * and opens an alert box that stays up (10 minutes) until it is closed: neither is a notification, so both get
+ * through. Text goes in as arguments, never into the script, so nothing in it can run.
+ */
+export function macNotify(title, body, { popup = true } = {}) {
   if (process.platform !== 'darwin') return;
-  execFile('osascript', ['-e', 'on run argv', '-e', 'display notification (item 2 of argv) with title "The Desk" subtitle (item 1 of argv) sound name "Glass"', '-e', 'end run', title, body], () => {});
+  const run = (lines, ...args) => execFile('osascript', [...lines.flatMap(l => ['-e', l]), ...args], () => {});
+  // The banner carries the sound only when the alert box is off (otherwise the sound is played directly, below).
+  run(['on run argv', `display notification (item 2 of argv) with title "The Desk" subtitle (item 1 of argv)${popup ? '' : ' sound name "Glass"'}`, 'end run'], title, body);
+  if (!popup) return;
+  execFile('afplay', ['/System/Library/Sounds/Glass.aiff'], () => {});
+  run(['on run argv', 'display alert ("The Desk: " & (item 1 of argv)) message (item 2 of argv) giving up after 600', 'end run'], title, body);
 }
