@@ -14,6 +14,7 @@ import { WINDOWS } from './sessions.js';
 import { fetchYahoo, YAHOO_SYMBOL } from './yahoo.js';
 import { createNews, newsState } from './news.js';
 import { replaySignals, tally } from './replay.js';
+import { newAlerts, macNotify } from './alerts.js';
 import { byId } from './strategies/index.js';
 import { etKey, addDays } from './time.js';
 
@@ -30,11 +31,11 @@ const num = (v) => (v === '' || v == null ? NaN : Number(v));
 /** Settings on disk merged over the defaults, so a new field never breaks an old file. */
 function mergeSettings(saved) {
   const d = defaultSettings(), s = saved || {};
-  return { account: { ...d.account, ...(s.account || {}), dll: { ...d.account.dll, ...(s.account?.dll || {}) } }, personal: { ...d.personal, ...(s.personal || {}) }, instrument: { ...d.instrument, commission: Number.isFinite(s.instrument?.commission) && s.instrument.commission >= 0 ? s.instrument.commission : d.instrument.commission }, feed: { auto: s.feed?.auto !== false },
+  return { account: { ...d.account, ...(s.account || {}), dll: { ...d.account.dll, ...(s.account?.dll || {}) } }, personal: { ...d.personal, ...(s.personal || {}) }, alerts: { on: s.alerts?.on !== false }, instrument: { ...d.instrument, commission: Number.isFinite(s.instrument?.commission) && s.instrument.commission >= 0 ? s.instrument.commission : d.instrument.commission }, feed: { auto: s.feed?.auto !== false },
     setups: { focus: Array.isArray(s.setups?.focus) ? s.setups.focus : [], off: Array.isArray(s.setups?.off) ? s.setups.off : [] } };
 }
 
-export function createApp({ dataDir = path.join(root, 'data'), clock = () => Date.now(), fetchImpl = fetch } = {}) {
+export function createApp({ dataDir = path.join(root, 'data'), clock = () => Date.now(), fetchImpl = fetch, notify = macNotify } = {}) {
   fs.mkdirSync(dataDir, { recursive: true });
   const FILES = { settings: path.join(dataDir, 'settings.json'), bars: path.join(dataDir, 'bars.json'), journal: path.join(dataDir, 'journal.json'), signals: path.join(dataDir, 'signals.json') };
   // Write to a side file first, then swap it in, so a crash mid-save cannot leave half a journal.
@@ -128,11 +129,22 @@ export function createApp({ dataDir = path.join(root, 'data'), clock = () => Dat
     res.json({ ok: !feed.error, error: feed.error });
   });
 
+  const liveState = () => buildState({ now: clock(), store, feed, settings, journal, verdicts, problem: problem(), news: newsNow(), recent: recentStats() });
+  // Runs after every price fetch, page open or not: one notification per tradable suggestion.
+  const alerted = new Set();
+  function checkAlerts() {
+    if (!settings.alerts.on) return [];
+    let fired = [];
+    try { settle(); fired = newAlerts(liveState(), alerted); } catch { return []; }
+    for (const x of fired) { alerted.add(x.key); notify(x.title, x.body); }
+    return fired;
+  }
+
   app.get('/api/state', (req, res) => {
     const demo = req.query.demo;
     if (demo) return SCENARIOS.includes(demo) ? res.json(buildState({ ...demoInput(demo), news: newsState({ now: demoInput(demo).now, ctx: demoInput(demo).store.ctx(), ...demoNews(demoInput(demo).now) }) })) : res.status(404).json({ error: `Unknown demo. Try one of: ${SCENARIOS.join(', ')}.` });
     settle();
-    res.json(buildState({ now: clock(), store, feed, settings, journal, verdicts, problem: problem(), news: newsNow(), recent: recentStats() }));
+    res.json(liveState());
   });
 
   // Scheduled releases, headlines and what price did around them.
@@ -178,6 +190,8 @@ export function createApp({ dataDir = path.join(root, 'data'), clock = () => Dat
     if (b.instrument?.commission != null) { const v = num(b.instrument.commission); if (!(v >= 0 && v <= 20)) return res.status(400).json({ error: 'Fees per micro must be a dollar amount from 0 to 20.' }); next.instrument.commission = v; }
     if (a.cycleStart !== undefined) next.account.cycleStart = /^\d{4}-\d{2}-\d{2}$/.test(a.cycleStart || '') ? a.cycleStart : null;
     if (b.feed?.auto != null) next.feed.auto = !!b.feed.auto;
+    if (b.alerts?.on != null) next.alerts.on = !!b.alerts.on;
+    if (b.alerts?.test) notify('Test', 'Alerts are working. A real one shows the side, entry, stop, target and size.');
     // Which setups to lead with (focus) and which to leave out (off).
     if (b.setups) {
       const known = new Set(verdicts.setups.filter(x => !x.carried).map(x => x.id));
@@ -283,16 +297,17 @@ export function createApp({ dataDir = path.join(root, 'data'), clock = () => Dat
   app.use(express.static(path.join(root, 'public')));
 
   const persistBars = () => { try { store.prune(); save('bars', store.toJSON()); } catch { /* disk hiccup: try again next minute */ } };
-  return { app, persistBars, pollPrices, news, store, journal, settings };
+  return { app, persistBars, pollPrices, checkAlerts, news, store, journal, settings };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const PORT = Number(process.env.PORT) || 3000;
-  const { app, persistBars, pollPrices, news } = createApp();
+  const { app, persistBars, pollPrices, checkAlerts, news } = createApp();
   news.refreshCalendar(); news.refreshHeadlines();
   setInterval(news.refreshCalendar, 30 * 60000).unref(); setInterval(news.refreshHeadlines, 3 * 60000).unref();
   setInterval(persistBars, 60000).unref();
-  pollPrices(); setInterval(pollPrices, 15000).unref();
+  const tickPrices = () => pollPrices().then(checkAlerts, () => {});
+  tickPrices(); setInterval(tickPrices, 15000).unref();
   app.listen(PORT, () => {
     console.log(`The Desk is running at http://localhost:${PORT}`);
     console.log('Keep this window open. Prices are fetched automatically (about 10 minutes delayed). An open TradingView chart with the bridge extension is used instead when there is one.');

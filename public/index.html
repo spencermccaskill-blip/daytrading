@@ -278,6 +278,9 @@
               <p class="wide note">A small cushion cannot take many full-size losses; the guard strip shows how many are left at the current risk. A trade whose stop costs more than this on one micro is still shown, marked as too wide, and can still be logged. Above the level, your normal risk per trade returns.</p>
               <label>Fees per micro, round trip<input name="commission" inputmode="decimal"></label>
               <p class="wide note">Taken off every estimated result. About $1.30 to $1.90 at firms that use Tradovate; check your Lucid statement.</p>
+              <label class="check wide"><input type="checkbox" name="alertsOn"> Mac notification with a sound when a trade you can take comes up</label>
+              <div class="wide row"><button class="btn ghost" type="button" id="alertTest">Send a test notification</button><span class="msg" id="alMsg" role="status"></span></div>
+              <p class="wide note">Only trades that pass the guard: a suggested setup, on its entry bar, with a stop that fits your risk (and resting pullback orders to place). Works while The Desk is running, even with the page closed. Prices are about 10 minutes delayed, so the alert is too.</p>
               <label class="check wide"><input type="checkbox" name="feedAuto"> Fetch prices automatically when no chart tab is open</label>
               <p class="wide note">Free and about 10 minutes delayed, from Yahoo Finance. It is an unofficial service and can stop working without notice. An open TradingView chart with the bridge extension is always used instead when there is one.</p>
               <p class="wide note">A stop too wide for your risk is marked Block and shows what one micro would cost. Never shrink a stop to make a trade fit.</p>
